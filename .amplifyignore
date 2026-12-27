@@ -1,0 +1,2 @@
+# Files that must never be uploaded with a deploy
+*-session.txt

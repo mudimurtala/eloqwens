@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+@layer base {
+  body {
+    @apply bg-forest font-sans text-body text-cream;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-cream);
+    outline-offset: 3px;
+  }
+}
