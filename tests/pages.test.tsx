@@ -25,7 +25,19 @@ describe('landing page', () => {
 })
 
 describe('try page', () => {
-  it('says it is coming soon', () => {
-    expect(renderToStaticMarkup(<TryPage />)).toContain('Coming very soon')
+  const html = renderToStaticMarkup(<TryPage />)
+
+  it.each([
+    'We need your camera and microphone',
+    'Your video is private.',
+    'We delete guest videos within 2 days.',
+    'It may process your video in other EU regions.',
+    'I agree, open my camera',
+  ])('asks for consent first: "%s"', (text) => {
+    expect(html).toContain(text)
+  })
+
+  it('never promises 24 hours', () => {
+    expect(html).not.toMatch(/24 hours|1 day/)
   })
 })
