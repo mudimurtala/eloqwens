@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "delete-guest-recordings-after-1-day",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "guests/" },
+      "Expiration": { "Days": 1 }
+    }
+  ]
+}

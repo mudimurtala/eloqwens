@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RefusePlainHttp",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::BUCKET", "arn:aws:s3:::BUCKET/*"],
+      "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+    },
+    {
+      "Sid": "AppMayOnlyPutGetAndDeleteObjects",
+      "Effect": "Deny",
+      "Principal": "*",
+      "NotAction": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": ["arn:aws:s3:::BUCKET", "arn:aws:s3:::BUCKET/*"],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::ACCOUNT_ID:role/Amplify-eloqwens-preview-role-220bd653",
+            "arn:aws:iam::ACCOUNT_ID:role/Amplify-eloqwens-production-role-f80bcc41"
+          ]
+        }
+      }
+    }
+  ]
+}
