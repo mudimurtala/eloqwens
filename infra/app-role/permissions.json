@@ -1,0 +1,73 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RecordingsInOurBucket",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::BUCKET/*"
+    },
+    {
+      "Sid": "StartTaggedTranscribeJobsWithManagedOutput",
+      "Effect": "Allow",
+      "Action": ["transcribe:StartTranscriptionJob", "transcribe:TagResource"],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "eu-west-2", "aws:RequestTag/Project": "eloqwens" },
+        "Null": { "transcribe:OutputBucketName": "true" }
+      }
+    },
+    {
+      "Sid": "ReadAndDeleteOurTranscribeJobs",
+      "Effect": "Allow",
+      "Action": ["transcribe:GetTranscriptionJob", "transcribe:DeleteTranscriptionJob"],
+      "Resource": "arn:aws:transcribe:eu-west-2:ACCOUNT_ID:transcription-job/eloqwens-*"
+    },
+    {
+      "Sid": "ListTranscribeJobsToClearOldOnes",
+      "Effect": "Allow",
+      "Action": "transcribe:ListTranscriptionJobs",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "eu-west-2" } }
+    },
+    {
+      "Sid": "CallNova2LiteThroughTheEuProfile",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:eu-west-1:ACCOUNT_ID:inference-profile/eu.amazon.nova-2-lite-v1:0"
+    },
+    {
+      "Sid": "Nova2LiteInTheRegionsThatProfileRoutesTo",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:eu-central-1::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:eu-south-1::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:eu-south-2::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:eu-west-3::foundation-model/amazon.nova-2-lite-v1:0"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:eu-west-1:ACCOUNT_ID:inference-profile/eu.amazon.nova-2-lite-v1:0"
+        }
+      }
+    },
+    {
+      "Sid": "AmplifyLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:eu-west-2:ACCOUNT_ID:log-group:/aws/amplifygen3/eloqwens/build:*",
+        "arn:aws:logs:eu-west-2:ACCOUNT_ID:log-group:/aws/amplifygen3/eloqwens/preview/runtime-logs.local:*"
+      ]
+    },
+    {
+      "Sid": "AmplifyPageCache",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
+      "Resource": "arn:aws:amplifygen3:eu-west-2:ACCOUNT_ID:app/eloqwens/environment/preview/deployment/*"
+    }
+  ]
+}

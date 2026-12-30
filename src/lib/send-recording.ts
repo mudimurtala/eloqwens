@@ -1,7 +1,7 @@
 const STALLED_MS = 60_000
 const fallbackMessage = 'Your recording did not go through. Please check your connection and try again.'
 
-type Link = { url: string; headers: Record<string, string> }
+type Link = { url: string; key: string; headers: Record<string, string> }
 type Options = { onProgress: (percent: number) => void; signal: AbortSignal }
 
 // An error whose message is written for the speaker.
@@ -11,6 +11,7 @@ export async function sendRecording(recording: Blob, options: Options, upload = 
   // Every try asks for a new link, because a link works once and lasts 5 minutes.
   const link = await askForLink(recording, options.signal)
   await upload(link, recording, options)
+  return link.key
 }
 
 async function askForLink(recording: Blob, signal: AbortSignal): Promise<Link> {

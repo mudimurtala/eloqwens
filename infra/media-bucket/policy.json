@@ -18,6 +18,7 @@
       "Condition": {
         "ArnEquals": {
           "aws:PrincipalArn": [
+            "arn:aws:iam::ACCOUNT_ID:role/eloqwens-preview-app",
             "arn:aws:iam::ACCOUNT_ID:role/Amplify-eloqwens-preview-role-220bd653",
             "arn:aws:iam::ACCOUNT_ID:role/Amplify-eloqwens-production-role-f80bcc41"
           ]

@@ -16,10 +16,25 @@ import {
   secondsLeft,
   type Problem,
 } from '../../lib/recording'
+import { ResultsError, getResults } from '../../lib/get-results'
 import { SendError, sendRecording } from '../../lib/send-recording'
-import { Heading, LivePreview, MainButton, Playback, QuietButton, Screen } from './parts'
+import type { Result } from '../../lib/transcripts'
+import { Heading, LivePreview, MainButton, Playback, QuietButton, Screen, SoftWaves } from './parts'
+import { Results } from './results'
 
-type Step = 'consent' | 'opening' | 'ready' | 'recording' | 'short' | 'review' | 'sending' | 'failed' | 'saved' | Problem
+type Step =
+  | 'consent'
+  | 'opening'
+  | 'ready'
+  | 'recording'
+  | 'short'
+  | 'review'
+  | 'sending'
+  | 'failed'
+  | 'listening'
+  | 'not-heard'
+  | 'results'
+  | Problem
 type Recording = { blob: Blob; url: string; seconds: number; camera: boolean }
 
 const noChanges = () => () => {}
@@ -33,6 +48,8 @@ export function Recorder() {
   const [recording, setRecording] = useState<Recording | null>(null)
   const [percent, setPercent] = useState(0)
   const [message, setMessage] = useState('')
+  const [savedKey, setSavedKey] = useState('')
+  const [result, setResult] = useState<Result | null>(null)
   const userAgent = useSyncExternalStore(noChanges, () => navigator.userAgent, () => '')
 
   const live = useRef<MediaStream | null>(null)
@@ -207,10 +224,11 @@ export function Recorder() {
     setPercent(0)
     setStep('sending')
     try {
-      await sendRecording(recording.blob, { onProgress: setPercent, signal: controller.signal })
+      const key = await sendRecording(recording.blob, { onProgress: setPercent, signal: controller.signal })
       if (controller.signal.aborted) return
       forget()
-      setStep('saved')
+      setSavedKey(key)
+      void listen(key)
     } catch (error) {
       if (controller.signal.aborted) return
       setMessage(error instanceof SendError ? error.message : 'Something went wrong on our side. Please try again.')
@@ -218,7 +236,28 @@ export function Recorder() {
     }
   }
 
+  async function listen(key: string) {
+    const controller = new AbortController()
+    sending.current = controller
+    setStep('listening')
+    try {
+      const found = await getResults(key, { signal: controller.signal })
+      if (controller.signal.aborted) return
+      setResult(found)
+      setStep('results')
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setMessage(error instanceof ResultsError ? error.message : 'Something went wrong on our side. Please try again.')
+      setStep('not-heard')
+    }
+  }
+
   const voiceOnly = <QuietButton onClick={() => open(false)}>Use my voice only</QuietButton>
+  const homeLink = (
+    <Link href="/" className="inline-flex min-h-6 items-center justify-center text-gold underline">
+      Back to home
+    </Link>
+  )
   const browserName = isApple(userAgent) ? 'Safari or Chrome' : 'Chrome'
 
   switch (step) {
@@ -229,9 +268,7 @@ export function Recorder() {
             <>
               <MainButton onClick={() => open(true)}>I agree, open my camera</MainButton>
               <QuietButton onClick={() => open(false)}>I agree, use my voice only</QuietButton>
-              <Link href="/" className="inline-flex min-h-6 items-center justify-center text-gold underline">
-                Back to home
-              </Link>
+              {homeLink}
             </>
           }
         >
@@ -245,6 +282,7 @@ export function Recorder() {
           <ul className="flex list-disc flex-col gap-1 pl-3">
             <li>We need your camera and microphone to record you. You can also use your voice only.</li>
             <li>Your video is private.</li>
+            <li>We turn your words into text so we can show you your results.</li>
             <li>We delete guest videos within 2 days.</li>
             <li>An AI watches your video to help with feedback. It may process your video in other EU regions.</li>
           </ul>
@@ -372,19 +410,45 @@ export function Recorder() {
         </Screen>
       )
 
-    case 'saved':
+    case 'listening':
+      return (
+        <Screen>
+          <p className="font-semibold text-gold">Saved privately</p>
+          <Heading>Listening to you...</Heading>
+          <SoftWaves />
+          <p className="text-lead">Well done for speaking today.</p>
+          <p>We are writing down your words. This usually takes less than a minute. Please keep this page open.</p>
+        </Screen>
+      )
+
+    case 'not-heard':
       return (
         <Screen
           actions={
-            <Link href="/" className="inline-flex min-h-6 items-center justify-center text-gold underline">
-              Back to home
-            </Link>
+            <>
+              <MainButton onClick={() => listen(savedKey)}>Try again</MainButton>
+              {homeLink}
+            </>
           }
         >
-          <Heading>Saved privately</Heading>
-          <p className="text-lead">Well done for speaking today. Feedback is coming soon.</p>
-          <p>We delete guest recordings within 2 days.</p>
+          <Heading>No results yet</Heading>
+          <p>{message}</p>
+          <p>Your recording is saved. You do not need to record or send it again.</p>
         </Screen>
+      )
+
+    case 'results':
+      if (!result) return null
+      return (
+        <Results
+          result={result}
+          actions={
+            <>
+              <MainButton onClick={() => open(camera)}>Record again</MainButton>
+              {homeLink}
+            </>
+          }
+        />
       )
 
     case 'denied':

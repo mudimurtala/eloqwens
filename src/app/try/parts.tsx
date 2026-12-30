@@ -89,3 +89,18 @@ export function Playback({ url, camera }: { url: string; camera: boolean }) {
     />
   )
 }
+
+// Shows that work is going on. It stays still for people who ask their phone for less movement.
+export function SoftWaves() {
+  return (
+    <div aria-hidden="true" className="flex h-6 items-center gap-1">
+      {['h-2', 'h-4', 'h-6', 'h-3', 'h-5', 'h-2'].map((height, i) => (
+        <span
+          key={i}
+          className={`w-1 animate-pulse rounded-button bg-gold motion-reduce:animate-none ${height}`}
+          style={{ animationDelay: `${i * 200}ms` }}
+        />
+      ))}
+    </div>
+  )
+}

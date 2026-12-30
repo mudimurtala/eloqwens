@@ -36,7 +36,7 @@ export async function failDevices(page: Page, name: string, onlyCamera = false) 
 
 // Checks the heading and that nothing scrolls sideways, then keeps a picture of the screen.
 export async function checkScreen(page: Page, heading: string) {
-  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible({ timeout: 10_000 })
   const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: window.innerWidth }))
   expect(width.screen).toBe(360)
   expect(width.page).toBeLessThanOrEqual(width.screen)

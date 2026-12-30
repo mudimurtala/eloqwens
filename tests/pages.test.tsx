@@ -30,6 +30,7 @@ describe('try page', () => {
   it.each([
     'We need your camera and microphone',
     'Your video is private.',
+    'We turn your words into text so we can show you your results.',
     'We delete guest videos within 2 days.',
     'It may process your video in other EU regions.',
     'I agree, open my camera',

@@ -3,7 +3,7 @@ import { SendError, sendRecording } from '../src/lib/send-recording'
 
 const recording = new Blob(['hello'], { type: 'video/webm;codecs=vp8,opus' })
 const options = { onProgress: () => {}, signal: new AbortController().signal }
-const linkNumber = (n: number) => Response.json({ url: `https://bucket.test/${n}`, headers: {} }, { status: 201 })
+const linkNumber = (n: number) => Response.json({ url: `https://bucket.test/${n}`, key: `guests/${n}.webm`, headers: {} }, { status: 201 })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -14,7 +14,7 @@ describe('sending a recording', () => {
     const upload = vi.fn().mockRejectedValueOnce(new SendError('No connection')).mockResolvedValueOnce(undefined)
 
     await expect(sendRecording(recording, options, upload)).rejects.toThrow('No connection')
-    await sendRecording(recording, options, upload)
+    expect(await sendRecording(recording, options, upload)).toBe('guests/2.webm')
 
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ type: recording.type, size: 5 })
     expect(upload.mock.calls.map(([link, blob]) => [link.url, blob])).toEqual([

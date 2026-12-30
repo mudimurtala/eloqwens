@@ -2,6 +2,21 @@
 
 Newest first. Add a line for every finished step.
 
+## 2026-12-30: Transcripts and measurements
+
+- After a recording is saved, `/try` shows "Listening to you..." and then a results card with the words, speaking time, pace, long pauses and filler words.
+- Added `POST /api/transcripts`, which starts an Amazon Transcribe job in London, and `GET /api/transcripts/[id]`, which the page asks every 3 seconds. The job is deleted as soon as its result is read. Finished jobs that nobody read are cleared after an hour, when the next job starts.
+- If it fails, "Try again" uses the saved file. It does not record or upload again.
+- The numbers come from plain code in `src/lib/measure.ts`. "like" is not counted, because a wrong count would feel unfair.
+- Chose British English after comparing three settings on four real recordings. See decision record 0006.
+- Gave preview its own small role, `eloqwens-preview-app`, in `infra/app-role/`. Production is unchanged.
+- Added a line about turning words into text to the consent screen.
+- Time for a 60 second clip: Transcribe took either about 2 or about 11 seconds, whatever the length. In 8 browser test runs on preview, the results came about 4 seconds after sending. Two 16 second clips took about 14 seconds, so expect 4 to 14 seconds.
+- The preview browser test now speaks with a computer voice, `e2e/speech.wav`, and goes through to the results card. It also checks that the job is gone from Transcribe.
+- Typecheck, lint, tests and build pass. Deployed to preview only.
+- Phone test passed on Android Chrome: video and voice only, with results in about 10 seconds. Pace, pauses and fillers ("um", "uh", "you know") were counted correctly, and "Try again" worked after airplane mode.
+- On that phone, a 56 second voice only recording was 445 KB.
+
 ## 2026-12-30: The recording screen
 
 - Built the guest flow at `/try`: consent, record, review, send and saved. Video is the default, and voice only is offered from the first screen.
@@ -35,11 +50,19 @@ Newest first. Add a line for every finished step.
 - Typecheck, lint, tests and build pass. The landing text is in the raw HTML, and both pages fit 360px with no sideways scrolling.
 - Deployed to preview, then to production at https://eloqwens.amplify.app, and repeated the HTML and 360px checks on both.
 
+## Next step
+
+Step 12: Nova body language and kind written feedback, plus a redesign: one single waiting screen (Sending, Listening, Writing your feedback) instead of two waits, and a more beautiful, engaging results page (headline with what went well, 2x2 number tiles with plain meanings, a pause timeline across the clip, transcript with fillers gently highlighted, replay of the recording, one thing to try next card). Also count mm and hmm as fillers.
+
 ## Open items
 
 - Test on an iPhone with Safari before launch.
-- Add a rate limit on `/api/uploads` before launch.
+- Add a rate limit on `/api/uploads` and `/api/transcripts` before launch. Each transcript costs money.
 - Connect the media bucket to production before uploads go live there.
+- Opt out of AWS AI services using our content (AI opt-out policy) before launch.
+- Give production its own small role before it goes live.
+- When the database is added, give `eloqwens-preview-app` database permission.
+- Idea: let users add their own name and places as Transcribe custom words, so names are heard correctly.
 - Decide whether GitHub pushes should deploy by themselves. Today every deploy is run by hand.
 - Add a social preview image. Links show text only for now.
 - Make the font files smaller for slow connections. They are about 230 KB and 190 KB before compression.
